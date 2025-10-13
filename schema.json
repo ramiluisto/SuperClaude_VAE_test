@@ -1,0 +1,465 @@
+{
+  "metadata": {
+    "source": "Table 1 from A variational autoencoder and neural network approach to generating synthetic data in well-being research",
+    "n_variables": 38,
+    "n_samples_original": 122,
+    "missing_overall": 0.314,
+    "description": "Fitness athlete dataset with subject characteristics, test results, and training period variables"
+  },
+  "variable_groups": {
+    "subject_characteristics": [
+      "strength_group",
+      "endurance_group",
+      "age",
+      "training_years",
+      "training_times_prev_2mo",
+      "running_km_prev_2mo",
+      "height"
+    ],
+    "test_result_variables": [
+      "weight",
+      "fat_pct",
+      "cortisol",
+      "testosterone",
+      "one_rm",
+      "cmj",
+      "vo2max",
+      "vmax",
+      "hr_max",
+      "lamax",
+      "vant",
+      "vaert",
+      "mart_vmax",
+      "mart_la",
+      "r_economy",
+      "night_hr",
+      "sdrr",
+      "rmssd",
+      "abs_relaxation_hrv",
+      "abs_stress_hrv",
+      "vlf",
+      "lf",
+      "hf",
+      "hf2",
+      "tp"
+    ],
+    "training_period_variables": [
+      "training_period_days",
+      "training_avg_h_per_wk",
+      "training_times_per_wk",
+      "running_km_per_wk",
+      "low_intensity_pct",
+      "moderate_intensity_pct",
+      "high_intensity_pct"
+    ]
+  },
+  "variables": {
+    "strength_group": {
+      "type": "ordinal",
+      "description": "Strength training group designation",
+      "range": [1.0, 4.0],
+      "unit": "category",
+      "missing_rate": 0.492,
+      "stats": {"mean": 2.7, "std": 1.1, "min": 1.0, "max": 4.0}
+    },
+    "endurance_group": {
+      "type": "ordinal",
+      "description": "Endurance training group designation",
+      "range": [1.0, 7.0],
+      "unit": "category",
+      "missing_rate": 0.0,
+      "stats": {"mean": 3.9, "std": 2.0, "min": 1.0, "max": 7.0}
+    },
+    "age": {
+      "type": "continuous",
+      "description": "Age in years",
+      "range": [20.0, 49.0],
+      "unit": "years",
+      "missing_rate": 0.008,
+      "stats": {"mean": 34.4, "std": 7.1, "min": 20.0, "max": 49.0},
+      "constraints": ["integer_values", "age >= 18", "age <= 65"]
+    },
+    "training_years": {
+      "type": "continuous",
+      "description": "Years of training history",
+      "range": [1.0, 30.0],
+      "unit": "years",
+      "missing_rate": 0.0,
+      "stats": {"mean": 9.0, "std": 7.7, "min": 1.0, "max": 30.0},
+      "constraints": ["positive", "training_years <= age - 5"]
+    },
+    "training_times_prev_2mo": {
+      "type": "continuous",
+      "description": "Training sessions per week in previous 2 months",
+      "range": [1.0, 10.5],
+      "unit": "sessions/week",
+      "missing_rate": 0.0,
+      "stats": {"mean": 4.82, "std": 1.43, "min": 1.0, "max": 10.5},
+      "constraints": ["positive"]
+    },
+    "running_km_prev_2mo": {
+      "type": "continuous",
+      "description": "Running distance per week in previous 2 months",
+      "range": [5.0, 80.0],
+      "unit": "km/week",
+      "missing_rate": 0.025,
+      "stats": {"mean": 29.0, "std": 17.1, "min": 5.0, "max": 80.0},
+      "constraints": ["positive"]
+    },
+    "height": {
+      "type": "continuous",
+      "description": "Height in centimeters",
+      "range": [152.5, 188.0],
+      "unit": "cm",
+      "missing_rate": 0.0,
+      "stats": {"mean": 173.1, "std": 8.2, "min": 152.5, "max": 188.0},
+      "constraints": ["positive", "height >= 140", "height <= 220"]
+    },
+    "weight": {
+      "type": "continuous",
+      "description": "Body weight in kilograms",
+      "range": [47.8, 99.3],
+      "unit": "kg",
+      "missing_rate": 0.139,
+      "stats": {"mean": 70.9, "std": 10.7, "min": 47.8, "max": 99.3},
+      "constraints": ["positive", "bmi_valid"]
+    },
+    "fat_pct": {
+      "type": "continuous",
+      "description": "Body fat percentage",
+      "range": [5.2, 38.0],
+      "unit": "%",
+      "missing_rate": 0.139,
+      "stats": {"mean": 19.3, "std": 6.3, "min": 5.2, "max": 38.0},
+      "constraints": ["positive", "fat_pct >= 3", "fat_pct <= 50"]
+    },
+    "cortisol": {
+      "type": "continuous",
+      "description": "Cortisol hormone level",
+      "range": [233.0, 1142.0],
+      "unit": "nmol/l",
+      "missing_rate": 0.197,
+      "stats": {"mean": 524.0, "std": 153.3, "min": 233.0, "max": 1142.0},
+      "constraints": ["positive"],
+      "distribution": "lognormal"
+    },
+    "testosterone": {
+      "type": "continuous",
+      "description": "Testosterone hormone level (gender-dependent)",
+      "range": [0.0, 31.2],
+      "unit": "nmol/l",
+      "missing_rate": 0.197,
+      "stats": {"mean": 10.5, "std": 8.6, "min": 0.0, "max": 31.2},
+      "constraints": ["non_negative", "gender_dependent"],
+      "gender_ranges": {
+        "male": [8.0, 31.2],
+        "female": [0.5, 3.0]
+      },
+      "distribution": "lognormal"
+    },
+    "one_rm": {
+      "type": "continuous",
+      "description": "One repetition maximum strength test",
+      "range": [92.5, 250.0],
+      "unit": "kg",
+      "missing_rate": 0.551,
+      "stats": {"mean": 165.5, "std": 35.7, "min": 92.5, "max": 250.0},
+      "constraints": ["positive", "one_rm >= weight"]
+    },
+    "cmj": {
+      "type": "continuous",
+      "description": "Countermovement jump height",
+      "range": [13.4, 44.6],
+      "unit": "cm",
+      "missing_rate": 0.211,
+      "stats": {"mean": 27.2, "std": 6.4, "min": 13.4, "max": 44.6},
+      "constraints": ["positive"]
+    },
+    "vo2max": {
+      "type": "continuous",
+      "description": "Maximal oxygen uptake",
+      "range": [1.734, 5.259],
+      "unit": "l/min",
+      "missing_rate": 0.164,
+      "stats": {"mean": 3.570, "std": 0.702, "min": 1.734, "max": 5.259},
+      "constraints": ["positive", "vo2max_scaling"],
+      "allometric_scaling": "vo2max ∝ weight^0.75"
+    },
+    "vmax": {
+      "type": "continuous",
+      "description": "Maximal running velocity",
+      "range": [10.6, 19.0],
+      "unit": "km/h",
+      "missing_rate": 0.145,
+      "stats": {"mean": 15.0, "std": 1.7, "min": 10.6, "max": 19.0},
+      "constraints": ["positive", "vmax > vant"]
+    },
+    "hr_max": {
+      "type": "continuous",
+      "description": "Maximum heart rate",
+      "range": [162.0, 213.0],
+      "unit": "bpm",
+      "missing_rate": 0.145,
+      "stats": {"mean": 186.6, "std": 9.8, "min": 162.0, "max": 213.0},
+      "constraints": ["positive", "hr_max >= 140", "hr_max <= 220"]
+    },
+    "lamax": {
+      "type": "continuous",
+      "description": "Maximal blood lactate concentration",
+      "range": [3.9, 18.3],
+      "unit": "mmol/l",
+      "missing_rate": 0.145,
+      "stats": {"mean": 10.5, "std": 2.2, "min": 3.9, "max": 18.3},
+      "constraints": ["positive"]
+    },
+    "vant": {
+      "type": "continuous",
+      "description": "Velocity at anaerobic threshold",
+      "range": [8.0, 15.9],
+      "unit": "km/h",
+      "missing_rate": 0.145,
+      "stats": {"mean": 12.4, "std": 1.4, "min": 8.0, "max": 15.9},
+      "constraints": ["positive", "vaert < vant < vmax"]
+    },
+    "vaert": {
+      "type": "continuous",
+      "description": "Velocity at aerobic threshold",
+      "range": [7.0, 15.0],
+      "unit": "km/h",
+      "missing_rate": 0.145,
+      "stats": {"mean": 11.6, "std": 1.4, "min": 7.0, "max": 15.0},
+      "constraints": ["positive", "vaert < vant"]
+    },
+    "mart_vmax": {
+      "type": "continuous",
+      "description": "Maximal velocity in maximal anaerobic running test",
+      "range": [4.72, 8.18],
+      "unit": "m/s",
+      "missing_rate": 0.571,
+      "stats": {"mean": 6.16, "std": 0.70, "min": 4.72, "max": 8.18},
+      "constraints": ["positive"]
+    },
+    "mart_la": {
+      "type": "continuous",
+      "description": "Lactate in maximal anaerobic running test",
+      "range": [6.30, 21.13],
+      "unit": "mmol/l",
+      "missing_rate": 0.572,
+      "stats": {"mean": 13.80, "std": 2.52, "min": 6.30, "max": 21.13},
+      "constraints": ["positive"]
+    },
+    "r_economy": {
+      "type": "continuous",
+      "description": "Running economy",
+      "range": [177.9, 247.1],
+      "unit": "ml/kg/km",
+      "missing_rate": 0.482,
+      "stats": {"mean": 210.8, "std": 13.1, "min": 177.9, "max": 247.1},
+      "constraints": ["positive"]
+    },
+    "night_hr": {
+      "type": "continuous",
+      "description": "Nocturnal heart rate",
+      "range": [39.10, 76.52],
+      "unit": "bpm",
+      "missing_rate": 0.326,
+      "stats": {"mean": 52.73, "std": 6.15, "min": 39.10, "max": 76.52},
+      "constraints": ["positive", "night_hr < hr_max"]
+    },
+    "sdrr": {
+      "type": "continuous",
+      "description": "Standard deviation of RR intervals",
+      "range": [72.6, 214.6],
+      "unit": "ms",
+      "missing_rate": 0.645,
+      "stats": {"mean": 123.4, "std": 28.6, "min": 72.6, "max": 214.6},
+      "constraints": ["positive"]
+    },
+    "rmssd": {
+      "type": "continuous",
+      "description": "Root mean square of successive RR interval differences",
+      "range": [23.6, 185.8],
+      "unit": "ms",
+      "missing_rate": 0.645,
+      "stats": {"mean": 72.9, "std": 32.4, "min": 23.6, "max": 185.8},
+      "constraints": ["positive", "rmssd <= sdrr"]
+    },
+    "abs_relaxation_hrv": {
+      "type": "continuous",
+      "description": "Absolute relaxation HRV measurement",
+      "range": [62.1, 117.5],
+      "unit": "ms",
+      "missing_rate": 0.494,
+      "stats": {"mean": 93.8, "std": 10.5, "min": 62.1, "max": 117.5},
+      "constraints": ["positive"]
+    },
+    "abs_stress_hrv": {
+      "type": "continuous",
+      "description": "Absolute stress HRV measurement",
+      "range": [36.8, 202.5],
+      "unit": "ms",
+      "missing_rate": 0.494,
+      "stats": {"mean": 78.3, "std": 26.3, "min": 36.8, "max": 202.5},
+      "constraints": ["positive"]
+    },
+    "vlf": {
+      "type": "continuous",
+      "description": "Very low frequency power (log-transformed)",
+      "range": [4.06, 6.99],
+      "unit": "ln(ms^2)",
+      "missing_rate": 0.652,
+      "stats": {"mean": 5.39, "std": 0.57, "min": 4.06, "max": 6.99},
+      "constraints": ["vlf < lf"]
+    },
+    "lf": {
+      "type": "continuous",
+      "description": "Low frequency power (log-transformed)",
+      "range": [3.79, 9.59],
+      "unit": "ln(ms^2)",
+      "missing_rate": 0.326,
+      "stats": {"mean": 8.05, "std": 0.71, "min": 3.79, "max": 9.59},
+      "constraints": ["positive"]
+    },
+    "hf": {
+      "type": "continuous",
+      "description": "High frequency power (log-transformed)",
+      "range": [5.06, 10.16],
+      "unit": "ln(ms^2)",
+      "missing_rate": 0.326,
+      "stats": {"mean": 7.83, "std": 0.87, "min": 5.06, "max": 10.16},
+      "constraints": ["positive"]
+    },
+    "hf2": {
+      "type": "continuous",
+      "description": "Alternative high frequency power measurement (log-transformed)",
+      "range": [5.27, 10.34],
+      "unit": "ln(ms^2)",
+      "missing_rate": 0.652,
+      "stats": {"mean": 8.11, "std": 1.00, "min": 5.27, "max": 10.34},
+      "constraints": ["positive"]
+    },
+    "tp": {
+      "type": "continuous",
+      "description": "Total power (log-transformed)",
+      "range": [5.80, 10.50],
+      "unit": "ln(ms^2)",
+      "missing_rate": 0.494,
+      "stats": {"mean": 8.86, "std": 0.74, "min": 5.80, "max": 10.50},
+      "constraints": ["positive"]
+    },
+    "training_period_days": {
+      "type": "continuous",
+      "description": "Duration of training period",
+      "range": [23.0, 104.0],
+      "unit": "days",
+      "missing_rate": 0.191,
+      "stats": {"mean": 61.5, "std": 14.8, "min": 23.0, "max": 104.0},
+      "constraints": ["positive", "integer_values"]
+    },
+    "training_avg_h_per_wk": {
+      "type": "continuous",
+      "description": "Average training hours per week",
+      "range": [1.18, 14.29],
+      "unit": "h/week",
+      "missing_rate": 0.191,
+      "stats": {"mean": 5.96, "std": 1.92, "min": 1.18, "max": 14.29},
+      "constraints": ["positive"]
+    },
+    "training_times_per_wk": {
+      "type": "continuous",
+      "description": "Training sessions per week",
+      "range": [0.13, 14.25],
+      "unit": "sessions/week",
+      "missing_rate": 0.191,
+      "stats": {"mean": 5.06, "std": 1.56, "min": 0.13, "max": 14.25},
+      "constraints": ["positive"]
+    },
+    "running_km_per_wk": {
+      "type": "continuous",
+      "description": "Running distance per week",
+      "range": [0.0, 88.41],
+      "unit": "km/week",
+      "missing_rate": 0.183,
+      "stats": {"mean": 31.26, "std": 16.58, "min": 0.0, "max": 88.41},
+      "constraints": ["non_negative"]
+    },
+    "low_intensity_pct": {
+      "type": "continuous",
+      "description": "Percentage of training at low intensity",
+      "range": [24.65, 100.0],
+      "unit": "%",
+      "missing_rate": 0.191,
+      "stats": {"mean": 83.24, "std": 11.26, "min": 24.65, "max": 100.0},
+      "constraints": ["percentage", "intensity_sum_100"]
+    },
+    "moderate_intensity_pct": {
+      "type": "continuous",
+      "description": "Percentage of training at moderate intensity",
+      "range": [0.0, 72.62],
+      "unit": "%",
+      "missing_rate": 0.191,
+      "stats": {"mean": 13.74, "std": 10.01, "min": 0.0, "max": 72.62},
+      "constraints": ["percentage", "intensity_sum_100"]
+    },
+    "high_intensity_pct": {
+      "type": "continuous",
+      "description": "Percentage of training at high intensity",
+      "range": [0.0, 19.29],
+      "unit": "%",
+      "missing_rate": 0.191,
+      "stats": {"mean": 3.02, "std": 2.95, "min": 0.0, "max": 19.29},
+      "constraints": ["percentage", "intensity_sum_100"]
+    }
+  },
+  "dependencies": {
+    "anthropometric": {
+      "pairs": [
+        ["height", "weight"],
+        ["weight", "fat_pct"]
+      ],
+      "constraints": ["bmi_range_16_40"]
+    },
+    "performance": {
+      "pairs": [
+        ["vo2max", "vmax"],
+        ["vo2max", "vant"],
+        ["vmax", "hr_max"],
+        ["vant", "vaert"]
+      ],
+      "constraints": ["vaert < vant < vmax"]
+    },
+    "hormonal": {
+      "pairs": [
+        ["testosterone", "gender"],
+        ["cortisol", "training_stress"]
+      ],
+      "constraints": ["gender_dependent_ranges"]
+    },
+    "strength_power": {
+      "pairs": [
+        ["one_rm", "weight"],
+        ["cmj", "weight"],
+        ["one_rm", "cmj"]
+      ],
+      "constraints": ["one_rm_weight_ratio_1_to_3.5"]
+    },
+    "hrv_complex": {
+      "pairs": [
+        ["rmssd", "sdrr"],
+        ["lf", "hf"],
+        ["night_hr", "rmssd"]
+      ],
+      "constraints": ["rmssd <= sdrr", "frequency_domain_relationships"]
+    },
+    "training_intensity": {
+      "compositional": ["low_intensity_pct", "moderate_intensity_pct", "high_intensity_pct"],
+      "constraints": ["sum_equals_100"]
+    }
+  },
+  "missingness": {
+    "mechanism": "MCAR",
+    "target_overall_rate": [0.05, 0.10],
+    "per_variable_rate": "uniform",
+    "injection_stage": "post_generation"
+  }
+}
