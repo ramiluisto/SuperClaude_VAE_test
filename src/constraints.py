@@ -136,6 +136,21 @@ class ConstraintEnforcer:
                 data.loc[mask, intensity_vars].div(intensity_sum, axis=0) * 100
             )
 
+            # Apply range constraints after normalization to preserve schema compliance
+            for var_name in intensity_vars:
+                var_range = self.variables[var_name].get('range', [None, None])
+                if var_range[0] is not None:
+                    data.loc[mask, var_name] = data.loc[mask, var_name].clip(lower=var_range[0])
+                if var_range[1] is not None:
+                    data.loc[mask, var_name] = data.loc[mask, var_name].clip(upper=var_range[1])
+
+            # Re-normalize after clipping to maintain sum=100
+            intensity_sum = data.loc[mask, intensity_vars].sum(axis=1)
+            intensity_sum = intensity_sum.replace(0, 1)
+            data.loc[mask, intensity_vars] = (
+                data.loc[mask, intensity_vars].div(intensity_sum, axis=0) * 100
+            )
+
         return data
 
     def _apply_positive_constraints(self, data: pd.DataFrame) -> pd.DataFrame:

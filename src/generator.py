@@ -108,8 +108,15 @@ class FitnessDataGenerator:
         self.fitted = True
         return self
 
-    def _create_mock_data_from_schema(self) -> pd.DataFrame:
-        """Create mock data from schema statistics for fitting."""
+    def _create_mock_data_from_schema(self, seed: int = 12345) -> pd.DataFrame:
+        """Create mock data from schema statistics for fitting.
+
+        Args:
+            seed: Random seed for deterministic mock data generation
+        """
+        # Set seed for reproducible mock data
+        np.random.seed(seed)
+
         n_samples = 100
 
         data = {}

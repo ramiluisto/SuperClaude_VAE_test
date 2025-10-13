@@ -298,6 +298,22 @@ class CompositionalEncoder(VariableEncoder):
         # Normalize to sum to 100
         Y_normalized = Y / Y.sum(axis=1, keepdims=True) * 100
 
+        # Apply range constraints to ensure schema compliance
+        # Strategy: iteratively clip and renormalize until convergence
+        for _ in range(5):  # Max 5 iterations
+            for i, var_name in enumerate(self.var_names):
+                var_config = self.configs[var_name]
+                var_range = var_config.get('range', [None, None])
+
+                if var_range[0] is not None or var_range[1] is not None:
+                    min_val = var_range[0] if var_range[0] is not None else 0
+                    max_val = var_range[1] if var_range[1] is not None else 100
+
+                    Y_normalized[:, i] = np.clip(Y_normalized[:, i], min_val, max_val)
+
+            # Re-normalize to ensure sum = 100
+            Y_normalized = Y_normalized / Y_normalized.sum(axis=1, keepdims=True) * 100
+
         result[mask] = Y_normalized
 
         return result
