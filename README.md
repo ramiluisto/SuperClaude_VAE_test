@@ -85,6 +85,23 @@ PYTHONPATH=. python scripts/generate_report.py
 - Constraint violations
 - Correlation structure analysis
 
+### Generate Visualizations
+
+```bash
+PYTHONPATH=. python scripts/visualize_data.py
+```
+
+**Output**: 9 comprehensive plots in `results/visualizations/`:
+- `height_vs_testosterone.png` - Gender-colored scatter plot (males=blue, females=red)
+- `distributions.png` - Key variable distributions with means
+- `correlation_matrix.png` - Full correlation heatmap
+- `performance_relationships.png` - VO2max-Vmax, Weight-1RM, BMI, velocity ordering
+- `training_intensity.png` - Low/moderate/high intensity distributions
+- `hrv_analysis.png` - Heart rate variability metrics and relationships
+- `missingness_patterns.png` - MCAR missingness visualization
+- `bmi_analysis.png` - BMI distribution with WHO categories
+- `training_analysis.png` - Training volume and experience analysis
+
 ### Run Tests
 
 ```bash
