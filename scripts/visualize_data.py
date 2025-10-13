@@ -504,11 +504,15 @@ def main():
     print("🎨 Starting Visualization Pipeline")
     print("=" * 60)
 
+    # Resolve paths relative to project root
+    project_root = Path(__file__).parent.parent.resolve()
+    data_path = project_root / 'data' / 'synthetic_wellbeing_50.csv'
+    output_dir = project_root / 'results' / 'visualizations'
+
     # Load data
-    data_path = Path('data/synthetic_wellbeing_50.csv')
     if not data_path.exists():
         print(f"❌ Error: {data_path} not found!")
-        print("   Please run generation.py first.")
+        print("   Please run generation.py first to generate synthetic data.")
         return
 
     print(f"📂 Loading data from: {data_path}")
@@ -516,7 +520,6 @@ def main():
     print(f"   ✅ Loaded {len(data)} samples with {len(data.columns)} variables")
 
     # Create output directory
-    output_dir = Path('results/visualizations')
     output_dir.mkdir(parents=True, exist_ok=True)
     print(f"📁 Output directory: {output_dir}")
     print()

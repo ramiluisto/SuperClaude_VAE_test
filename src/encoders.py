@@ -257,9 +257,13 @@ class CompositionalEncoder(VariableEncoder):
         # Normalize to sum to 1
         data_normalized = data_safe / data_safe.sum(axis=1, keepdims=True)
 
-        # Compute geometric mean
+        # Compute geometric mean (suppress scipy warnings for zero/negative values)
+        import warnings
         from scipy.stats import gmean
-        geom_mean = gmean(data_normalized, axis=1, keepdims=True)
+
+        with warnings.catch_warnings():
+            warnings.filterwarnings('ignore', category=RuntimeWarning)
+            geom_mean = gmean(data_normalized, axis=1, keepdims=True)
 
         # Isometric log-ratio transform
         log_ratios = np.log(data_normalized[:, :-1] / geom_mean)

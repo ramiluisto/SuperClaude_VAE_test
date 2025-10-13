@@ -59,6 +59,19 @@ vae-gpt/
 
 ### Installation
 
+For development (recommended):
+```bash
+# Install in editable mode - allows scripts to import from src/
+pip install -e .
+
+# Or install with visualization dependencies
+pip install -e ".[viz]"
+
+# Or install with development dependencies
+pip install -e ".[dev]"
+```
+
+Or just install dependencies:
 ```bash
 pip install -r requirements.txt
 ```
@@ -76,7 +89,7 @@ python generation.py --n 50 --seed 42 --out data/synthetic_wellbeing_50.csv --va
 ### Generate Validation Report
 
 ```bash
-PYTHONPATH=. python scripts/generate_report.py
+python scripts/generate_report.py
 ```
 
 **Output**: `results/validation_report.md` with:
@@ -88,7 +101,7 @@ PYTHONPATH=. python scripts/generate_report.py
 ### Generate Visualizations
 
 ```bash
-PYTHONPATH=. python scripts/visualize_data.py
+python scripts/visualize_data.py
 ```
 
 **Output**: 9 comprehensive plots in `results/visualizations/`:
@@ -105,7 +118,12 @@ PYTHONPATH=. python scripts/visualize_data.py
 ### Run Tests
 
 ```bash
-PYTHONPATH=. pytest tests/test_generation.py -v
+pytest tests/test_generation.py -v
+```
+
+Or use the simpler form:
+```bash
+python -m pytest tests/test_generation.py -v
 ```
 
 **Test Coverage**:
@@ -117,7 +135,7 @@ PYTHONPATH=. pytest tests/test_generation.py -v
 
 ## Variable Schema
 
-Based on **Table 1** from the source paper, we model **38 variables** across 3 groups:
+Based on **Table 1** from the source paper, we model **39 variables** across 3 groups:
 
 ### Subject Characteristics (7 variables)
 - Categorical: `strength_group` (1-4), `endurance_group` (1-7)
@@ -225,19 +243,24 @@ python generation.py --schema custom_schema.json --out custom_data.csv
 ### Run All Tests
 
 ```bash
-PYTHONPATH=. pytest tests/ -v
+pytest tests/ -v
+```
+
+Or:
+```bash
+python -m pytest tests/ -v
 ```
 
 ### Run Specific Test Classes
 
 ```bash
-PYTHONPATH=. pytest tests/test_generation.py::TestBiologicalConstraints -v
+pytest tests/test_generation.py::TestBiologicalConstraints -v
 ```
 
 ### Test Coverage
 
 ```bash
-PYTHONPATH=. pytest tests/ --cov=src --cov-report=html
+pytest tests/ --cov=src --cov-report=html
 ```
 
 ## Implementation Details
