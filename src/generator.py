@@ -10,6 +10,7 @@ from sklearn.covariance import ledoit_wolf
 
 from .encoders import create_encoder, CompositionalEncoder
 from .constraints import ConstraintEnforcer
+from .biological_realism import BiologicalRealism
 
 
 class FitnessDataGenerator:
@@ -36,6 +37,7 @@ class FitnessDataGenerator:
         self.encoders = {}
         self.correlation_matrix = None
         self.constraint_enforcer = ConstraintEnforcer(self.schema)
+        self.biological_realism = BiologicalRealism()
 
         self.fitted = False
 
@@ -202,13 +204,14 @@ class FitnessDataGenerator:
 
         return decoded
 
-    def generate(self, n: int = 50, seed: Optional[int] = 42) -> pd.DataFrame:
+    def generate(self, n: int = 50, seed: Optional[int] = 42, apply_realism: bool = True) -> pd.DataFrame:
         """
         Generate synthetic data.
 
         Args:
             n: Number of samples to generate
             seed: Random seed for reproducibility
+            apply_realism: Whether to apply biological realism adjustments (default: True)
 
         Returns:
             DataFrame with synthetic data
@@ -217,6 +220,10 @@ class FitnessDataGenerator:
             raise ValueError("Generator not fitted. Call fit() first.")
 
         np.random.seed(seed)
+
+        # Set seed for biological realism if enabled
+        if apply_realism:
+            self.biological_realism = BiologicalRealism(seed=seed)
 
         # Determine number of encoded dimensions
         n_encoded = len(self.encoders) - (1 if 'intensity_compositional' in self.encoders else 0)
@@ -252,14 +259,20 @@ class FitnessDataGenerator:
         # Decode to original space
         decoded = self._decode_data(encoded_df)
 
-        # Apply constraints
+        # Apply biological realism adjustments (if enabled)
+        if apply_realism:
+            decoded = self.biological_realism.apply(decoded)
+
+        # Apply constraints (re-enforce after biological adjustments)
         constrained = self.constraint_enforcer.apply_constraints(decoded)
 
         # Inject MCAR missingness
         final_data = self._inject_missingness(constrained)
 
-        # Reorder columns to match schema
-        final_data = final_data[[c for c in self.var_names if c in final_data.columns]]
+        # Reorder columns to match schema, but preserve generated columns (like 'gender')
+        schema_cols = [c for c in self.var_names if c in final_data.columns]
+        generated_cols = [c for c in final_data.columns if c not in self.var_names]
+        final_data = final_data[generated_cols + schema_cols]
 
         return final_data
 

@@ -1,10 +1,14 @@
 {
   "metadata": {
     "source": "Table 1 from A variational autoencoder and neural network approach to generating synthetic data in well-being research",
-    "n_variables": 38,
+    "n_variables": 39,
     "n_samples_original": 122,
     "missing_overall": 0.314,
-    "description": "Fitness athlete dataset with subject characteristics, test results, and training period variables"
+    "description": "Fitness athlete dataset with subject characteristics, test results, and training period variables",
+    "biological_realism_applied": true,
+    "biological_realism_note": "BiologicalRealism class applies research-grounded adjustments: gender-specific distributions, age dependencies, hierarchical relationships, and Dirichlet training intensities. See ./sources/ for 40+ research sources.",
+    "generated_variables": ["gender"],
+    "generated_variables_note": "Gender (0=Female, 1=Male) is sampled during generation (50/50 split) and used for gender-specific adjustments"
   },
   "variable_groups": {
     "subject_characteristics": [
@@ -152,10 +156,11 @@
       "stats": {"mean": 10.5, "std": 8.6, "min": 0.0, "max": 31.2},
       "constraints": ["non_negative", "gender_dependent"],
       "gender_ranges": {
-        "male": [8.0, 31.2],
-        "female": [0.5, 3.0]
+        "male": [15.0, 25.0],
+        "female": [1.0, 2.5]
       },
-      "distribution": "lognormal"
+      "distribution": "lognormal",
+      "biological_realism_note": "Adjusted to gender-specific log-normal distributions (M: mean_log=2.8, F: mean_log=0.4) via percentile mapping"
     },
     "one_rm": {
       "type": "continuous",

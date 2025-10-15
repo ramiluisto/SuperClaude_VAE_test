@@ -28,6 +28,8 @@ Provides-Extra: viz
 Requires-Dist: matplotlib>=3.5.0; extra == "viz"
 Requires-Dist: seaborn>=0.11.0; extra == "viz"
 
+**This repo was made as a test for the SuperClaude "addon" for Claude. Purely vibe coded, user beware.**
+
 # Synthetic Wellbeing Data Generator
 
 A realistic synthetic data generator for fitness athlete profiles based on the paper "A variational autoencoder and neural network approach to generating synthetic data in well-being research" ([Tuomikoski et al., 2025](https://www.aimspress.com/article/doi/10.3934/aci.2025012)).

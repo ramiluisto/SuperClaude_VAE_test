@@ -102,7 +102,8 @@ class TestSyntheticDataGeneration:
     def test_generate_correct_shape(self, synthetic_data):
         """Test that generated data has correct shape."""
         assert len(synthetic_data) == 50
-        assert len(synthetic_data.columns) == 39
+        # 39 schema variables + 1 generated variable (gender) = 40
+        assert len(synthetic_data.columns) == 40
 
     def test_all_columns_present(self, synthetic_data, schema_path):
         """Test that all expected columns are present."""
@@ -110,6 +111,10 @@ class TestSyntheticDataGeneration:
             schema = json.load(f)
 
         expected_vars = set(schema['variables'].keys())
+        # Add generated variables (not in schema but created during generation)
+        generated_vars = set(schema['metadata'].get('generated_variables', []))
+        expected_vars.update(generated_vars)
+
         actual_vars = set(synthetic_data.columns)
 
         assert expected_vars == actual_vars

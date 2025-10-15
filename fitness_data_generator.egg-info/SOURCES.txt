@@ -7,6 +7,7 @@ fitness_data_generator.egg-info/entry_points.txt
 fitness_data_generator.egg-info/requires.txt
 fitness_data_generator.egg-info/top_level.txt
 src/__init__.py
+src/biological_realism.py
 src/constraints.py
 src/encoders.py
 src/generator.py
