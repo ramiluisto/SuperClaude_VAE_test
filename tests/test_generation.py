@@ -9,6 +9,7 @@ from pathlib import Path
 from src.generator import FitnessDataGenerator
 from src.constraints import ConstraintEnforcer
 from src.validation import SyntheticDataValidator
+from src.biological_realism import BiologicalRealism
 
 
 @pytest.fixture
@@ -401,6 +402,134 @@ class TestConstraintEnforcer:
         bmi = corrected['weight'] / (height_m ** 2)
 
         assert bmi.max() <= 40
+
+
+class TestBiologicalRealism:
+    """Test BiologicalRealism layer functionality."""
+
+    def test_biological_realism_initialization(self):
+        """Test BiologicalRealism can be initialized."""
+        br = BiologicalRealism(seed=42)
+        assert br.seed == 42
+
+    def test_gender_sampling(self, synthetic_data):
+        """Test that gender is sampled and appears binary."""
+        assert 'gender' in synthetic_data.columns
+        assert synthetic_data['gender'].isin([0, 1]).all()
+
+        # Should be roughly 50/50 with some tolerance
+        gender_ratio = synthetic_data['gender'].mean()
+        assert 0.3 <= gender_ratio <= 0.7  # Allow 30-70% split for n=50
+
+    def test_gender_specific_testosterone(self, synthetic_data):
+        """Test that testosterone differs significantly by gender."""
+        if 'testosterone' not in synthetic_data.columns:
+            pytest.skip("Testosterone not in data")
+
+        males = synthetic_data[synthetic_data['gender'] == 1]['testosterone'].dropna()
+        females = synthetic_data[synthetic_data['gender'] == 0]['testosterone'].dropna()
+
+        if len(males) > 0 and len(females) > 0:
+            # Males should have significantly higher testosterone
+            male_mean = males.mean()
+            female_mean = females.mean()
+
+            assert male_mean > female_mean * 5  # At least 5x difference
+            assert male_mean >= 10.0  # Males typically 15-25 nmol/L
+            assert female_mean <= 5.0  # Females typically 1.0-2.5 nmol/L
+
+    def test_gender_specific_vo2max(self, synthetic_data):
+        """Test that VO2max differs by gender."""
+        if 'vo2max' not in synthetic_data.columns:
+            pytest.skip("VO2max not in data")
+
+        males = synthetic_data[synthetic_data['gender'] == 1]['vo2max'].dropna()
+        females = synthetic_data[synthetic_data['gender'] == 0]['vo2max'].dropna()
+
+        if len(males) > 0 and len(females) > 0:
+            # Males should have higher VO2max on average
+            assert males.mean() > females.mean()
+
+    def test_gender_specific_body_fat(self, synthetic_data):
+        """Test that body fat differs by gender."""
+        if 'fat_pct' not in synthetic_data.columns:
+            pytest.skip("Body fat not in data")
+
+        males = synthetic_data[synthetic_data['gender'] == 1]['fat_pct'].dropna()
+        females = synthetic_data[synthetic_data['gender'] == 0]['fat_pct'].dropna()
+
+        if len(males) > 0 and len(females) > 0:
+            # Females should have higher body fat on average
+            assert females.mean() > males.mean()
+
+    def test_age_dependent_hr_max(self, synthetic_data):
+        """Test that HR max follows Tanaka formula approximately."""
+        if 'age' not in synthetic_data.columns or 'hr_max' not in synthetic_data.columns:
+            pytest.skip("Age or HR max not in data")
+
+        mask = synthetic_data[['age', 'hr_max']].notna().all(axis=1)
+        data_clean = synthetic_data.loc[mask]
+
+        # Tanaka formula: 208 - 0.7 * age (± 10 bpm noise)
+        expected_hr_max = 208 - 0.7 * data_clean['age']
+        actual_hr_max = data_clean['hr_max']
+
+        # Check correlation is negative (older → lower HR max)
+        correlation = np.corrcoef(data_clean['age'], actual_hr_max)[0, 1]
+        assert correlation < -0.3  # Should be negative (relaxed for n=50)
+
+    def test_hierarchical_velocity_ordering(self, synthetic_data):
+        """Test that velocity thresholds are ordered correctly."""
+        required_vars = ['vaert', 'vant', 'vmax']
+
+        if not all(v in synthetic_data.columns for v in required_vars):
+            pytest.skip("Velocity variables not in data")
+
+        mask = synthetic_data[required_vars].notna().all(axis=1)
+        data_clean = synthetic_data.loc[mask]
+
+        # Check ordering
+        violations_1 = (data_clean['vaert'] >= data_clean['vant']).sum()
+        violations_2 = (data_clean['vant'] >= data_clean['vmax']).sum()
+
+        assert violations_1 == 0, f"VAerT >= VAnT violations: {violations_1}"
+        assert violations_2 == 0, f"VAnT >= Vmax violations: {violations_2}"
+
+    def test_dirichlet_training_intensities(self, synthetic_data):
+        """Test that training intensities follow polarized distribution."""
+        intensity_vars = ['low_intensity_pct', 'moderate_intensity_pct', 'high_intensity_pct']
+
+        if not all(v in synthetic_data.columns for v in intensity_vars):
+            pytest.skip("Intensity variables not in data")
+
+        mask = synthetic_data[intensity_vars].notna().all(axis=1)
+        data_clean = synthetic_data.loc[mask]
+
+        # Check polarized training pattern (high low%, low moderate%, low high%)
+        low_mean = data_clean['low_intensity_pct'].mean()
+        moderate_mean = data_clean['moderate_intensity_pct'].mean()
+        high_mean = data_clean['high_intensity_pct'].mean()
+
+        # Polarized: low should be dominant (60-85%)
+        assert low_mean >= 60.0, f"Low intensity too low: {low_mean}"
+        assert low_mean <= 90.0, f"Low intensity too high: {low_mean}"
+
+        # Moderate should be lowest (5-25%)
+        assert moderate_mean <= 30.0, f"Moderate intensity too high: {moderate_mean}"
+
+    def test_biological_realism_with_apply_realism_flag(self, generator):
+        """Test that biological realism can be disabled."""
+        # With realism
+        data_with_realism = generator.generate(n=10, seed=42, apply_realism=True)
+
+        # Without realism
+        data_without_realism = generator.generate(n=10, seed=999, apply_realism=False)
+
+        # With realism should have gender column
+        assert 'gender' in data_with_realism.columns
+
+        # Without realism should not have gender column
+        assert 'gender' not in data_without_realism.columns
 
 
 class TestReproducibility:

@@ -4,13 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a **Gaussian Copula-based synthetic data generator** for fitness athlete profiles, implementing the approach from Tuomikoski et al. (2025). The system generates realistic synthetic wellbeing data preserving biological constraints, multivariate dependencies, and mixed data types while maintaining statistical fidelity.
+This is a **Gaussian Copula-based synthetic data generator** with **research-grounded biological realism** for fitness athlete profiles, based on Tuomikoski et al. (2025). The system generates realistic synthetic wellbeing data preserving biological constraints, multivariate dependencies, and mixed data types while maintaining statistical fidelity.
+
+**Key Innovation**: BiologicalRealism layer applies 40+ peer-reviewed research sources for gender-specific distributions, age dependencies, and hierarchical relationships.
 
 **Note**: This repo was made as a test for the SuperClaude "addon" for Claude. Purely vibe coded, user beware.
 
 ## Architecture
 
-### Three-Layer Data Generation Pipeline
+### Four-Layer Data Generation Pipeline
 
 1. **Encoding Layer** (`src/encoders.py`):
    - `ContinuousEncoder`: Transforms continuous variables through CDF → Φ⁻¹(x)
@@ -23,17 +25,45 @@ This is a **Gaussian Copula-based synthetic data generator** for fitness athlete
    - Samples from multivariate Gaussian in standard normal space
    - Transforms back through inverse marginals
 
-3. **Constraint Layer** (`src/constraints.py`):
-   - Post-generation enforcement of biological constraints:
+3. **⭐ Biological Realism Layer** (`src/biological_realism.py`):
+   - **NEW**: Research-grounded adjustments based on 40+ peer-reviewed sources (see `./sources/`)
+   - Gender-specific distributions via percentile mapping (preserves correlations):
+     - Testosterone: Males 15-25 nmol/L vs Females 1.0-2.5 nmol/L (10× difference)
+     - VO2max, body fat, strength, anthropometrics all gender-adjusted
+   - Age-dependent variables:
+     - HR max: Tanaka formula (208 - 0.7×age ± 10 bpm)
+     - VO2max: -0.1 L/min per year after age 25
+     - HRV: -1% per year RMSSD decline
+   - Hierarchical relationships:
+     - Velocity thresholds derived hierarchically (VAerT < VAnT < Vmax guaranteed)
+     - Training intensities: Dirichlet distribution for polarized training (80/20 rule)
+
+4. **Constraint Layer** (`src/constraints.py`):
+   - Post-generation enforcement of mathematical constraints:
      - BMI ∈ [16, 40] via weight adjustment
-     - Performance ordering: VAerT < VAnT < Vmax
-     - HRV relationships: RMSSD ≤ SDRR, VLF < LF
+     - HRV relationships: RMSSD ≤ SDRR
      - Intensity sum: low + moderate + high = 100%
    - Applies positive/non-negative constraints
 
 ### Key Design Patterns
 
 **Encoder Pattern**: Factory pattern (`create_encoder()`) selects appropriate encoder based on variable type. All encoders implement `fit()`, `transform()`, and `inverse_transform()`.
+
+**Percentile Mapping (BiologicalRealism)**: Critical technique for preserving correlation structure while adjusting distributions:
+1. Calculate percentile of copula-generated value in current distribution
+2. Map to same percentile in target gender-specific distribution
+3. Result: Correlations preserved, distributions adjusted to match research
+
+Example:
+```python
+# Testosterone adjustment
+current_value = row['testosterone']  # e.g., 12.5 nmol/L from copula
+percentile = norm.cdf(current_value, mean=10.5, std=8.6)  # e.g., 0.62
+if row['gender'] == 1:  # Male
+    new_value = lognorm.ppf(percentile, s=0.3, scale=np.exp(2.8))  # ~18 nmol/L
+else:  # Female
+    new_value = lognorm.ppf(percentile, s=0.4, scale=np.exp(0.4))  # ~1.5 nmol/L
+```
 
 **Compositional Data Handling**: Intensity percentages (`low_intensity_pct`, `moderate_intensity_pct`, `high_intensity_pct`) are handled as a single compositional unit using ILR transform, ensuring sum=100% while preserving correlations.
 
@@ -99,13 +129,14 @@ pip install -r requirements.txt
 
 ## Data Schema (`schema.json`)
 
-The schema defines 39 variables across 3 groups:
+The schema defines 39 variables across 3 groups, plus 1 generated variable (gender):
 
+- **⭐ Generated Variables** (1 var): `gender` (0=Female, 1=Male) - sampled during generation for biological realism adjustments
 - **Subject Characteristics** (7 vars): Demographics, training history, anthropometrics
 - **Test Result Variables** (24 vars): Body composition, hormones, strength, aerobic/anaerobic performance, HRV metrics
 - **Training Period Variables** (7 vars): Volume, frequency, intensity distribution
 
-Each variable specifies:
+Each schema variable specifies:
 - `type`: continuous, ordinal
 - `range`: [min, max] bounds
 - `distribution`: norm (default), lognormal (hormones)
@@ -113,6 +144,27 @@ Each variable specifies:
 - `stats`: mean, std, min, max from source data
 
 **Compositional Variables**: `low_intensity_pct`, `moderate_intensity_pct`, `high_intensity_pct` must sum to 100% and are handled specially through `CompositionalEncoder`.
+
+## Research Documentation (`./sources/`)
+
+The BiologicalRealism layer is grounded in **40+ peer-reviewed research sources** documented in `./sources/`:
+
+- `00_EXECUTIVE_SUMMARY.md` - Complete overview of all realism issues and priorities
+- `01_vo2max_normative_values.md` - Gender differences, allometric scaling, age effects (5 sources)
+- `02_hormones_normative_values.md` - Testosterone/cortisol by gender (5 sources)
+- `03_hrv_normative_values.md` - RMSSD, SDRR, frequency domain metrics (5 sources)
+- `04_body_composition_anthropometrics.md` - Fat%, BMI, FFMI (5 sources)
+- `05_performance_metrics.md` - CMJ, 1RM, HR max, velocity thresholds (13 sources)
+- `06_training_intensity_distribution.md` - 80/20 polarized model (5 sources)
+- `QUICK_REFERENCE.md` - Fast lookup tables and implementation checklists
+- `README.md` - Navigation index and research methodology
+
+**Key Research Findings Applied**:
+- Gender creates bimodal distributions requiring mixture models
+- VO2max allometric scaling: VO2max ∝ weight^0.75
+- Polarized training: 80% low intensity, ~15% high intensity (Seiler, 2010)
+- Age effects: HR max declines ~0.7 bpm/year, VO2max ~0.1 L/min/year
+- Tanaka formula more accurate than 220-age for HR max prediction
 
 ## Critical Implementation Details
 

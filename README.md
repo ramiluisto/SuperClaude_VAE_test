@@ -15,12 +15,35 @@ This project implements a **Gaussian Copula-based synthetic data generator** des
 
 ## Architecture
 
-Following expert consultation, we use a **Gaussian Copula approach** instead of VAE for better performance with 50 samples:
+Following expert consultation, we use a **Gaussian Copula approach** with a **research-grounded biological realism layer** for better performance with 50 samples:
 
 1. **Marginal Distribution Fitting**: KDE/parametric distributions per variable
 2. **Dependency Structure**: Correlation matrix with Ledoit-Wolf shrinkage
-3. **Constraint Enforcement**: Biological and logical post-processing
-4. **Missingness Injection**: MCAR mechanism applied post-generation
+3. **Biological Realism Layer** ⭐ **NEW**: Gender-specific adjustments, age dependencies, hierarchical relationships
+4. **Constraint Enforcement**: Mathematical and logical post-processing
+5. **Missingness Injection**: MCAR mechanism applied post-generation
+
+### Biological Realism Layer
+
+Based on **40+ peer-reviewed sources** documented in `./sources/`, the BiologicalRealism class applies research-grounded adjustments:
+
+**Gender-Specific Distributions** (via percentile mapping to preserve correlations):
+- Testosterone: Males 15-25 nmol/L, Females 1.0-2.5 nmol/L (10× difference)
+- VO2max: Males 3.0-5.5 L/min, Females 2.0-4.0 L/min
+- Body fat: Males 7-20%, Females 13-28%
+- Strength metrics: Gender-specific CMJ and 1RM ratios
+- Anthropometrics: Gender-specific height/weight distributions
+
+**Age-Dependent Adjustments**:
+- HR max: Tanaka formula (208 - 0.7×age ± 10 bpm)
+- VO2max: -0.1 L/min per year decline after age 25
+- HRV: -1% per year RMSSD decline after age 25
+
+**Hierarchical Relationships** (guaranteed by construction):
+- Velocity thresholds: VAerT < VAnT < Vmax (derived hierarchically)
+- Training intensities: Dirichlet distribution for polarized training (80/20 rule)
+
+**See**: `./sources/` for complete research documentation and `src/biological_realism.py` for implementation
 
 ### Why Gaussian Copula over VAE?
 
@@ -40,8 +63,19 @@ vae-gpt/
 ├── src/                          # Core implementation
 │   ├── generator.py              # Main Gaussian Copula generator
 │   ├── encoders.py               # Variable encoders (continuous/ordinal/compositional)
-│   ├── constraints.py            # Biological constraint enforcement
+│   ├── biological_realism.py     # ⭐ NEW: Research-grounded biological adjustments
+│   ├── constraints.py            # Mathematical constraint enforcement
 │   └── validation.py             # Validation metrics and reporting
+│
+├── sources/                      # ⭐ NEW: Research documentation (40+ sources)
+│   ├── README.md                 # Research navigation index
+│   ├── 00_EXECUTIVE_SUMMARY.md   # Complete overview and priorities
+│   ├── 01_vo2max_normative_values.md
+│   ├── 02_hormones_normative_values.md
+│   ├── 03_hrv_normative_values.md
+│   ├── 04_body_composition_anthropometrics.md
+│   ├── 05_performance_metrics.md
+│   └── 06_training_intensity_distribution.md
 │
 ├── tests/                        # Pytest suite
 │   └── test_generation.py        # Comprehensive test cases
@@ -137,7 +171,10 @@ python -m pytest tests/test_generation.py -v
 
 ## Variable Schema
 
-Based on **Table 1** from the source paper, we model **39 variables** across 3 groups:
+Based on **Table 1** from the source paper, we model **39 variables** across 3 groups, plus **1 generated variable** (gender):
+
+### Generated Variables (1 variable)
+- **gender** ⭐ **NEW**: Binary (0=Female, 1=Male), sampled with 50/50 split for gender-specific biological adjustments
 
 ### Subject Characteristics (7 variables)
 - Categorical: `strength_group` (1-4), `endurance_group` (1-7)
@@ -167,16 +204,21 @@ Based on **Table 1** from the source paper, we model **39 variables** across 3 g
 - **Ordinal**: Empirical CDF with Laplace smoothing (group designations)
 - **Compositional**: Isometric log-ratio transform (intensity percentages sum to 100)
 
-### 2. Biological Constraints
+### 2. Biological Constraints & Realism
 
-| Constraint | Enforcement Method |
-|------------|-------------------|
-| **BMI ∈ [16, 40]** | Weight adjustment based on height |
-| **VAerT < VAnT < Vmax** | Velocity ordering with margins |
-| **RMSSD ≤ SDRR** | HRV relationship preservation |
-| **Intensities sum to 100%** | Compositional normalization |
-| **Positive hormones** | Clipping to minimum values |
-| **Gender-dependent testosterone** | Male [8-30], Female [0.5-3] nmol/l |
+| Constraint | Enforcement Method | Layer |
+|------------|-------------------|-------|
+| **Gender distributions** ⭐ | Percentile mapping to gender-specific ranges | BiologicalRealism |
+| **Age-dependent HR max** ⭐ | Tanaka formula: 208 - 0.7×age | BiologicalRealism |
+| **Age-dependent VO2max** ⭐ | -0.1 L/min per year after 25 | BiologicalRealism |
+| **Hierarchical velocities** ⭐ | VAerT < VAnT < Vmax by construction | BiologicalRealism |
+| **Polarized training** ⭐ | Dirichlet distribution (80/20 rule) | BiologicalRealism |
+| **BMI ∈ [16, 40]** | Weight adjustment based on height | ConstraintEnforcer |
+| **RMSSD ≤ SDRR** | HRV relationship preservation | ConstraintEnforcer |
+| **Intensities sum to 100%** | Compositional normalization | ConstraintEnforcer |
+| **Positive hormones** | Clipping to minimum values | ConstraintEnforcer |
+
+⭐ = Research-grounded biological realism adjustments (new in v2.0)
 
 ### 3. Dependency Preservation
 

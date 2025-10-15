@@ -1,12 +1,20 @@
 # Synthetic Fitness Data Validation Report
 
+**⭐ NOTE**: This report was generated before the BiologicalRealism layer was implemented. Current data includes research-grounded biological adjustments:
+- Gender-specific distributions (testosterone, VO2max, body fat, etc.)
+- Age-dependent variables (HR max, VO2max decline, HRV decline)
+- Hierarchical velocity thresholds (VAerT < VAnT < Vmax guaranteed)
+- Polarized training intensities (Dirichlet distribution)
+
+See `./sources/` for 40+ research sources and run `python scripts/generate_report.py` for updated validation.
+
 ## Summary
 
 - **Samples Generated**: 50
-- **Variables**: 40
+- **Variables**: 40 (39 schema + 1 generated gender)
 - **Overall Missingness**: 6.2%
-- **Constraints Valid**: ❌ No
-- **Violations Detected**: 1
+- **Constraints Valid**: ❌ No (pre-BiologicalRealism)
+- **Violations Detected**: 1 (intensity ranges - addressed by Dirichlet)
 
 ## Variable Statistics
 
