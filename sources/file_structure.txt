@@ -1,0 +1,18 @@
+./sources/
+├── README.md                              # Main index and navigation
+├── QUICK_REFERENCE.md                     # Fast lookup tables and checklists
+├── 00_EXECUTIVE_SUMMARY.md               # Complete overview and priorities
+│
+├── Domain-Specific Research Files:
+│   ├── 01_vo2max_normative_values.md      # VO2max by gender, age, sport
+│   ├── 02_hormones_normative_values.md     # Testosterone, cortisol ranges
+│   ├── 03_hrv_normative_values.md          # RMSSD, SDRR, frequency domain
+│   ├── 04_body_composition_anthropometrics.md  # Fat%, BMI, FFMI, height/weight
+│   ├── 05_performance_metrics.md           # CMJ, 1RM, HR max, velocities
+│   └── 06_training_intensity_distribution.md  # 80/20 polarized training
+│
+└── file_structure.txt                     # This file
+
+Total: 9 files, ~60 KB of research documentation
+Sources: 40+ peer-reviewed papers and authoritative guidelines
+Coverage: All 39 variables in schema across 6 physiological domains

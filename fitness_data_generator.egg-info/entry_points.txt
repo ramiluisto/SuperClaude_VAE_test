@@ -1,0 +1,2 @@
+[console_scripts]
+generate-fitness-data = generation:generate

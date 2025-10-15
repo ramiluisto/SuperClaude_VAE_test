@@ -1,0 +1,379 @@
+Metadata-Version: 2.4
+Name: fitness-data-generator
+Version: 1.0.0
+Summary: Synthetic fitness athlete data generator using Gaussian Copula
+Author: Fitness Data Generator Contributors
+License: MIT
+Keywords: synthetic-data,gaussian-copula,fitness,wellbeing,data-generation
+Classifier: Development Status :: 4 - Beta
+Classifier: Intended Audience :: Science/Research
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.8
+Classifier: Programming Language :: Python :: 3.9
+Classifier: Programming Language :: Python :: 3.10
+Classifier: Programming Language :: Python :: 3.11
+Classifier: Topic :: Scientific/Engineering :: Artificial Intelligence
+Requires-Python: >=3.8
+Description-Content-Type: text/markdown
+Requires-Dist: numpy>=1.20.0
+Requires-Dist: pandas>=1.3.0
+Requires-Dist: scipy>=1.7.0
+Requires-Dist: scikit-learn>=1.0.0
+Requires-Dist: click>=8.0.0
+Provides-Extra: dev
+Requires-Dist: pytest>=7.0.0; extra == "dev"
+Requires-Dist: pytest-cov>=3.0.0; extra == "dev"
+Provides-Extra: viz
+Requires-Dist: matplotlib>=3.5.0; extra == "viz"
+Requires-Dist: seaborn>=0.11.0; extra == "viz"
+
+# Synthetic Wellbeing Data Generator
+
+A realistic synthetic data generator for fitness athlete profiles based on the paper "A variational autoencoder and neural network approach to generating synthetic data in well-being research" ([Tuomikoski et al., 2025](https://www.aimspress.com/article/doi/10.3934/aci.2025012)).
+
+## Overview
+
+This project implements a **Gaussian Copula-based synthetic data generator** designed for small-sample fitness datasets. It generates realistic athlete profiles preserving:
+
+- ✅ Biological constraints (BMI ranges, performance ordering)
+- ✅ Multivariate dependencies (VO2max-performance, hormone-gender relationships)
+- ✅ Mixed data types (continuous, ordinal, compositional)
+- ✅ MCAR missingness patterns (5-10%)
+
+## Architecture
+
+Following expert consultation, we use a **Gaussian Copula approach** instead of VAE for better performance with 50 samples:
+
+1. **Marginal Distribution Fitting**: KDE/parametric distributions per variable
+2. **Dependency Structure**: Correlation matrix with Ledoit-Wolf shrinkage
+3. **Constraint Enforcement**: Biological and logical post-processing
+4. **Missingness Injection**: MCAR mechanism applied post-generation
+
+### Why Gaussian Copula over VAE?
+
+- **Sample efficiency**: VAE needs ~750 parameters vs 50 samples (15:1 ratio → overfitting)
+- **Dependency modeling**: Copulas capture complex multivariate structure
+- **Mixed data types**: Natural handling through marginal transformations
+- **Interpretability**: Direct correlation parameters vs black-box latent space
+
+## Project Structure
+
+```
+vae-gpt/
+├── schema.json                   # Variable definitions from Table 1
+├── generation.py                 # CLI entry point
+├── requirements.txt              # Python dependencies
+│
+├── src/                          # Core implementation
+│   ├── generator.py              # Main Gaussian Copula generator
+│   ├── encoders.py               # Variable encoders (continuous/ordinal/compositional)
+│   ├── constraints.py            # Biological constraint enforcement
+│   └── validation.py             # Validation metrics and reporting
+│
+├── tests/                        # Pytest suite
+│   └── test_generation.py        # Comprehensive test cases
+│
+├── data/                         # Generated data
+│   └── synthetic_wellbeing_50.csv
+│
+├── results/                      # Validation outputs
+│   └── validation_report.md
+│
+└── article/                      # Source paper and Table 1
+    ├── 10.3934_aci.2025012-1.pdf
+    └── 10.3934_aci.2025012-1.md (OCR)
+```
+
+## Quick Start
+
+### Installation
+
+For development (recommended):
+```bash
+# Install in editable mode - allows scripts to import from src/
+pip install -e .
+
+# Or install with visualization dependencies
+pip install -e ".[viz]"
+
+# Or install with development dependencies
+pip install -e ".[dev]"
+```
+
+Or just install dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+### Generate Synthetic Data
+
+```bash
+python generation.py --n 50 --seed 42 --out data/synthetic_wellbeing_50.csv --validate
+```
+
+**Output**:
+- `data/synthetic_wellbeing_50.csv`: 50 synthetic athlete profiles
+- Console validation results
+
+### Generate Validation Report
+
+```bash
+python scripts/generate_report.py
+```
+
+**Output**: `results/validation_report.md` with:
+- Statistical similarity (KS tests, moments)
+- Biological plausibility checks
+- Constraint violations
+- Correlation structure analysis
+
+### Generate Visualizations
+
+```bash
+python scripts/visualize_data.py
+```
+
+**Output**: 9 comprehensive plots in `results/visualizations/`:
+- `height_vs_testosterone.png` - Gender-colored scatter plot (males=blue, females=red)
+- `distributions.png` - Key variable distributions with means
+- `correlation_matrix.png` - Full correlation heatmap
+- `performance_relationships.png` - VO2max-Vmax, Weight-1RM, BMI, velocity ordering
+- `training_intensity.png` - Low/moderate/high intensity distributions
+- `hrv_analysis.png` - Heart rate variability metrics and relationships
+- `missingness_patterns.png` - MCAR missingness visualization
+- `bmi_analysis.png` - BMI distribution with WHO categories
+- `training_analysis.png` - Training volume and experience analysis
+
+### Run Tests
+
+```bash
+pytest tests/test_generation.py -v
+```
+
+Or use the simpler form:
+```bash
+python -m pytest tests/test_generation.py -v
+```
+
+**Test Coverage**:
+- Schema loading and validation
+- Generator fitting and reproducibility
+- Data type and range constraints
+- Biological plausibility (BMI, performance ordering, HRV)
+- Missingness mechanisms
+
+## Variable Schema
+
+Based on **Table 1** from the source paper, we model **39 variables** across 3 groups:
+
+### Subject Characteristics (7 variables)
+- Categorical: `strength_group` (1-4), `endurance_group` (1-7)
+- Demographics: `age` (20-49), `training_years` (1-30)
+- Baseline activity: `training_times_prev_2mo`, `running_km_prev_2mo`
+- Anthropometric: `height` (152.5-188 cm)
+
+### Test Result Variables (24 variables)
+- Body composition: `weight`, `fat_pct`
+- Hormones: `cortisol`, `testosterone` (gender-dependent)
+- Strength: `one_rm`, `cmj`
+- Aerobic: `vo2max`, `vmax`, `hr_max`, `lamax`, `vant`, `vaert`
+- Anaerobic: `mart_vmax`, `mart_la`
+- Economy: `r_economy`
+- Recovery: `night_hr`, HRV metrics (`sdrr`, `rmssd`, `vlf`, `lf`, `hf`, etc.)
+
+### Training Period Variables (7 variables)
+- Duration: `training_period_days` (23-104)
+- Volume: `training_avg_h_per_wk`, `training_times_per_wk`, `running_km_per_wk`
+- Intensity distribution: `low_intensity_pct`, `moderate_intensity_pct`, `high_intensity_pct` (sum to 100%)
+
+## Key Features
+
+### 1. Mixed Data Type Handling
+
+- **Continuous**: Gaussian/log-normal distributions (VO2max, hormones)
+- **Ordinal**: Empirical CDF with Laplace smoothing (group designations)
+- **Compositional**: Isometric log-ratio transform (intensity percentages sum to 100)
+
+### 2. Biological Constraints
+
+| Constraint | Enforcement Method |
+|------------|-------------------|
+| **BMI ∈ [16, 40]** | Weight adjustment based on height |
+| **VAerT < VAnT < Vmax** | Velocity ordering with margins |
+| **RMSSD ≤ SDRR** | HRV relationship preservation |
+| **Intensities sum to 100%** | Compositional normalization |
+| **Positive hormones** | Clipping to minimum values |
+| **Gender-dependent testosterone** | Male [8-30], Female [0.5-3] nmol/l |
+
+### 3. Dependency Preservation
+
+**Key correlations modeled**:
+- Anthropometric: height-weight (BMI constraint)
+- Performance: VO2max-Vmax, VO2max-VAnT (allometric scaling)
+- Strength: 1RM-weight, CMJ-weight (power ratios)
+- HRV: RMSSD-SDRR, LF-HF, night HR-RMSSD
+
+**Method**: Gaussian copula with Ledoit-Wolf shrinkage for robust correlation estimation.
+
+### 4. MCAR Missingness
+
+- **Target rate**: 5-10% per variable (uniform sampling)
+- **Mechanism**: Post-generation random masking
+- **Validation**: Binomial tolerance checks in tests
+
+## Validation Results
+
+From `results/validation_report.md`:
+
+### ✅ Successes
+
+- **BMI Range**: [17.1, 35.9] ✓ All within [16, 40]
+- **Performance Ordering**: 0 violations of VAerT < VAnT < Vmax
+- **HRV Relationships**: 0 violations of RMSSD ≤ SDRR
+- **Intensity Sum**: All samples sum to 100.0%
+- **Missingness**: 6.4% overall (target: 5-10%)
+- **KS Statistics**: Most variables <0.25 (good fit)
+
+### ⚠️ Known Limitations
+
+1. **Intensity Distribution Ranges**:
+   - Compositional encoder generates wider ranges than schema
+   - Affects `low_intensity_pct`, `high_intensity_pct`
+   - 11 samples below min, 28 above max
+   - **Fix**: Tighter copula estimation or post-processing clipping
+
+2. **Small Sample Challenges**:
+   - Testosterone KS=0.263 (higher than others)
+   - Gender distribution not perfectly balanced
+   - **Mitigation**: Bayesian priors, stratified sampling
+
+## CLI Usage
+
+### Basic Generation
+
+```bash
+python generation.py --n 50 --seed 42 --out data/output.csv
+```
+
+### With Validation
+
+```bash
+python generation.py --n 100 --seed 123 --schema schema.json --validate
+```
+
+### Custom Schema
+
+```bash
+python generation.py --schema custom_schema.json --out custom_data.csv
+```
+
+## Testing
+
+### Run All Tests
+
+```bash
+pytest tests/ -v
+```
+
+Or:
+```bash
+python -m pytest tests/ -v
+```
+
+### Run Specific Test Classes
+
+```bash
+pytest tests/test_generation.py::TestBiologicalConstraints -v
+```
+
+### Test Coverage
+
+```bash
+pytest tests/ --cov=src --cov-report=html
+```
+
+## Implementation Details
+
+### Encoder Architecture
+
+```python
+class ContinuousEncoder:
+    """Transforms continuous variables through CDF → Φ^(-1)"""
+
+    def transform(self, x):
+        # Fit parametric distribution (Gaussian/log-normal)
+        cdf_vals = distribution.cdf(x)
+        # Map to standard normal
+        return stats.norm.ppf(cdf_vals)
+```
+
+### Constraint Enforcement
+
+```python
+class ConstraintEnforcer:
+    """Post-generation biological constraint satisfaction"""
+
+    def apply_bmi_constraints(self, data):
+        bmi = data['weight'] / (data['height']/100)**2
+        # Adjust weight for BMI violations
+        data.loc[bmi < 16, 'weight'] = 16 * (height/100)**2
+        data.loc[bmi > 40, 'weight'] = 40 * (height/100)**2
+```
+
+### Copula Sampling
+
+```python
+# Sample from multivariate normal
+gaussian_samples = np.random.multivariate_normal(
+    mean=np.zeros(n_vars),
+    cov=correlation_matrix_shrunk,  # Ledoit-Wolf
+    size=n
+)
+
+# Transform through marginals
+for var, encoder in encoders.items():
+    data[var] = encoder.inverse_transform(gaussian_samples[:, i])
+```
+
+## Future Enhancements
+
+1. **Improved Compositional Handling**: Tighter constraints for percentage variables
+2. **Gender Stratification**: Explicit male/female ratio control
+3. **Temporal Modeling**: Extend to multi-time-point generation
+4. **Privacy Metrics**: Implement membership inference attacks
+5. **Utility Testing**: TSTR-TRTR framework with ML models
+
+## References
+
+- **Source Paper**: Tuomikoski, J., et al. (2025). A variational autoencoder and neural network approach to generating synthetic data in well-being research. *Applied Computing and Intelligence*, 5(2), 191-212. [DOI:10.3934/aci.2025012](https://doi.org/10.3934/aci.2025012)
+
+- **Architecture Guidance**: AI/ML Expert Consultant (Gaussian Copula recommendation for n=50)
+
+- **Copula Theory**: Ledoit & Wolf (2004). Honey, I Shrunk the Sample Covariance Matrix. *Journal of Portfolio Management*.
+
+## License
+
+MIT License - See LICENSE file for details.
+
+## Citation
+
+```bibtex
+@software{fitness_synthetic_generator,
+  author = {Synthetic Wellbeing Data Generator},
+  title = {Gaussian Copula-Based Synthetic Fitness Data Generator},
+  year = {2025},
+  note = {Based on Tuomikoski et al. (2025)},
+  url = {https://github.com/yourusername/vae-gpt}
+}
+```
+
+## Contact
+
+For questions or issues, please open a GitHub issue.
+
+---
+
+**Status**: ✅ Functional prototype ready for evaluation
+**Generated**: 50 samples with 6.4% missingness, biological constraints enforced
+**Validation**: Comprehensive report available in `results/validation_report.md`
